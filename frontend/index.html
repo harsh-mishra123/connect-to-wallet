@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Greeter DApp</title>
+  <link rel="stylesheet" href="style.css" />
+
+</head>
+<body>
+
+
+
+  <div class="container">
+    <h2 class="title">Greeter DApp</h2>
+    <button id="connectBtn" class="btn">Connect MetaMask</button>
+    <div class="greeting-block">
+      <label class="label">Current Greeting:</label>
+      <div id="greeting" class="greeting">-</div>
+    </div>
+    <input type="text" id="newGreeting" class="input" placeholder="Enter new greeting" />
+    <button id="setBtn" class="btn">Set Greeting</button>
+    <div class="status" id="status"></div>
+    <div id="errorMsg" class="error" style="display:none;"></div>
+  </div>
+
+
+  <!-- ethers UMD -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+  <script type="module">
+    import { CONTRACT_ADDRESS } from './config.js';
+    const contractABI = await (await fetch('./abi.json')).json();
+    let provider, signer, contract;
+
+    function setStatus(msg) {
+      document.getElementById('status').innerText = msg || '';
+      document.getElementById('errorMsg').style.display = 'none';
+    }
+    function showError(msg) {
+      const errorDiv = document.getElementById('errorMsg');
+      errorDiv.innerText = msg || 'Unknown error';
+      errorDiv.style.display = 'block';
+    }
+
+    async function connect() {
+      if (!window.ethereum) {
+        alert('MetaMask not found. Please install it.');
+        return;
+      }
+      try {
+        // Open MetaMask popup for account selection
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        if (!accounts || accounts.length === 0) {
+          setStatus('No account selected. Please unlock or create an account in MetaMask.');
+          return;
+        }
+        // Initialize provider, signer, and contract after account selection
+        provider = new ethers.BrowserProvider(window.ethereum);
+        signer = await provider.getSigner();
+        contract = new ethers.Contract(CONTRACT_ADDRESS, contractABI, signer);
+        setStatus('Wallet connected! You can now interact.');
+      } catch (err) {
+        if (err.code === -32002) {
+          alert('MetaMask is busy. Please check your wallet and approve or wait for the previous request to finish.');
+        } else {
+          setStatus('Connection failed: ' + (err.message || 'Check console.'));
+        }
+      }
+    }
+
+    async function setGreeting() {
+      if (!contract) {
+        setStatus('Connect wallet first');
+        return;
+      }
+      const val = document.getElementById('newGreeting').value;
+      if (!val) {
+        setStatus('Enter a greeting');
+        return;
+      }
+      try {
+        setStatus('Sending transaction...');
+        const tx = await contract.setGreeting(val);
+        await tx.wait();
+        // Fetch and display updated greeting
+        const updatedGreeting = await contract.greet();
+        document.getElementById('greeting').innerText = updatedGreeting;
+        setStatus('Greeting updated!');
+        document.getElementById('errorMsg').style.display = 'none';
+      } catch (err) {
+        console.error('tx error', err);
+        showError('Transaction failed: ' + (err.message || 'Check console.'));
+      }
+    }
+
+    document.getElementById('connectBtn').onclick = connect;
+    document.getElementById('setBtn').onclick = setGreeting;
+  </script>
+</body>
+</html>

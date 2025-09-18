@@ -1,0 +1,28 @@
+{
+  "name": "ethers-no-hardhat",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "http-server ./frontend -p 3001",
+    "compile": "node scripts/compile.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "interact": "node scripts/interact.mjs",
+    "listen": "node scripts/listenEvents.mjs",
+    "test": "mocha --exit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.2.2",
+    "ethers": "^6.15.0",
+    "solc": "^0.8.30"
+  },
+  "devDependencies": {
+    "chai": "^5.0.0",
+    "mocha": "^10.2.0",
+    "http-server": "^14.1.1"
+  }
+}
